@@ -30,7 +30,7 @@ Target: "demo.service"
 Snapshot only. No system changes performed.
 ```
 
-The findings explain the observed configuration, not whether that configuration is intentional. TimerLens complements `systemctl` and `journalctl`; it does not replace them.
+The findings explain the observed configuration, not whether that configuration is intentional. TimerLens complements `systemctl` and `journalctl`; it does not replace them. [See real CI findings and reproduction instructions](docs/demo.md).
 
 ## Quick start
 
