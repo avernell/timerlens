@@ -48,7 +48,7 @@ def fixtures(prefix, true, false, sleep):
       'missing-target': (timer('missing-target'), None),
       'disabled': (timer('disabled')+'[Install]\nWantedBy=timers.target\n', service(true)),
       'reload': (timer('reload'), service(true)),
-      'start-limit': (timer('start-limit'), service(false).replace('[Service]', 'StartLimitIntervalSec=60s\nStartLimitBurst=1\n[Service]')),
+      'start-limit': (timer('start-limit'), service(false, 'Restart=on-failure\nRestartSec=200ms\n').replace('Type=oneshot', 'Type=exec').replace('[Service]', 'StartLimitIntervalSec=60s\nStartLimitBurst=1\n[Service]')),
       'completed': (timer('completed','1s'), service(true)),
     }
 
@@ -156,8 +156,16 @@ def main():
                     row['service_start_rc']=p.returncode
                     if case in {'remain','condition'}: check(p)
                 if case=='start-limit':
-                    row['service_start_rcs']=[ctl('start','--',service).returncode for _ in range(2)]
-                    if not all(row['service_start_rcs']): raise RuntimeError('Expected both starts to fail')
+                    # Automatic restart exercises the rate-limit transition on older systemd releases.
+                    row['service_start_rc']=ctl('start','--',service).returncode
+                    deadline=time.monotonic()+12
+                    while time.monotonic()<deadline:
+                        p=props(service)
+                        if p.get('ActiveState')=='failed' and p.get('Result')=='start-limit-hit': break
+                        time.sleep(.15)
+                    else:
+                        row['service_observed']=props(service)
+                        raise RuntimeError('Automatic restart did not establish start-limit-hit')
                 if case=='completed':
                     deadline=time.monotonic()+12
                     while time.monotonic()<deadline:
