@@ -1,38 +1,68 @@
 # TimerLens
 
-**Explain what a systemd timer is doing — and what the evidence actually says.**
+[![Validation](https://github.com/avernell/timerlens/actions/workflows/validation.yml/badge.svg?branch=main)](https://github.com/avernell/timerlens/actions/workflows/validation.yml)
 
-TimerLens is a local, read-only Linux CLI for investigating systemd timers and their target units. Instead of switching between several commands, inspect a single report with diagnostic codes, observations, evidence and suggested next checks.
+**Explain systemd timers with evidence, not guesses.**
 
-> Version 0.1.0 release candidate. Not yet publicly released. The preceding development preview passed Ubuntu 22.04 and 24.04 CI; Arch Linux testing covers an earlier version. Final candidate CI is pending.
+TimerLens is a local, read-only Linux CLI for investigating why a systemd timer or its target unit is not behaving as expected. It brings unit state, diagnostic findings, supporting properties and optional journal context into one report.
+
+[Quick start](#quick-start) · [Diagnostic rules](#what-it-checks) · [Validation](#validation) · [Limitations](#privacy-and-limits)
+
+> **0.1.0 release candidate.** The candidate passed CI on Ubuntu 22.04 and 24.04. The repository is not yet publicly released.
+
+## Example
+
+A timer that targets an already-active oneshot service may not execute the service again. Here is an illustrative report from a synthetic fixture (not a real user's journal):
+
+```console
+$ timerlens explain demo.timer --user --no-journal
+TimerLens / demo.timer (user)
+Target: "demo.service"
+
+[info] TL006: Target is active; a timer does not restart an already-active target.
+  "demo.service": ActiveState="active"
+  Next: Check whether the target is intended to remain active.
+[warning] TL007: Active service has RemainAfterExit=yes; subsequent timer elapses may not start it again.
+  "demo.service": ActiveState="active"
+  "demo.service": RemainAfterExit="yes"
+  Next: Review whether the service should return to inactive after completion.
+
+Snapshot only. No system changes performed.
+```
+
+The findings explain the observed configuration, not whether that configuration is intentional. TimerLens complements `systemctl` and `journalctl`; it does not replace them.
 
 ## Quick start
 
-Requires Linux, a working systemd manager, `systemctl`, and Go 1.22 or newer to build. `journalctl` is used for optional journal collection. Use a maintained Go toolchain for distribution builds.
+Requires Linux with a working systemd manager and `systemctl`. Optional journal collection requires `journalctl`. Building from source requires Go 1.22 or later; use a maintained Go toolchain for distribution builds.
+
+### Build from source
 
 ```sh
+git clone https://github.com/avernell/timerlens.git
+cd timerlens
 go build -trimpath -o timerlens ./cmd/timerlens
 ./timerlens --version
+```
+
+### Inspect a timer
+
+```sh
 systemctl --user list-timers --all
 ./timerlens explain YOUR.timer --user
 ```
 
-Replace `YOUR.timer` with a real unit name. Omit `--user` for the system manager. No installation or elevated privileges are required to build; journal visibility depends on your permissions.
+Replace `YOUR.timer` with an actual unit name. For system-wide timers, use `systemctl list-timers --all` and omit `--user` from the TimerLens command. No installation or privilege escalation is required; journal visibility depends on your permissions.
 
-```sh
-./timerlens explain YOUR.timer --user --json
-./timerlens explain YOUR.timer --user --no-journal
-./timerlens rules
-```
+| Command | Purpose |
+| --- | --- |
+| `timerlens explain YOUR.timer --user` | Inspect a user timer |
+| `timerlens explain YOUR.timer` | Inspect a system timer |
+| `timerlens explain YOUR.timer --json` | Machine-readable report |
+| `timerlens explain YOUR.timer --no-journal` | Skip journal collection |
+| `timerlens rules` | List implemented diagnostic rules |
 
-## Example
-
-Illustrative synthetic fixture: a timer targets a oneshot service that stays active after completion (`RemainAfterExit=yes`). TimerLens reports TL006 and TL007 and shows the supporting properties. This can explain why later timer elapses may not start the service again. The tool does not claim that the configuration is always wrong.
-
-```text
-[info] TL006: Target is active; a timer does not restart an already-active target.
-[warning] TL007: Active service has RemainAfterExit=yes; subsequent timer elapses may not start it again.
-```
+Use `./timerlens` instead of `timerlens` if the binary is not on your PATH.
 
 ## What it checks
 
@@ -44,29 +74,42 @@ Illustrative synthetic fixture: a timer targets a oneshot service that stays act
 | TL010–TL013 | Recorded condition failure, timeout, reload needed, start limit |
 | TL014–TL016 | Insufficient evidence, unloaded/missing timer, failed timer |
 
-TL008 and TL009 are deferred. The current engine implements 14 rules. Findings can coexist and do not imply that the timer caused a target failure.
-
-## Privacy and limits
-
-- No network requests, telemetry, daemon, automatic repairs or privilege escalation.
-- Optional bounded journal samples match unit and invocation metadata. Manager events are context, not causal evidence. No message text is collected by default; `--journal-messages` explicitly enables it.
-- Snapshots are sequential, not atomic; historical invocations may be unavailable. An empty report does not prove success, and empty journals do not prove that a task never ran.
-- TL013 requires an observed `Result=start-limit-hit`. Some systemd versions retain an earlier failure result after rate limiting; absence of TL013 does not exclude rate limiting. See [systemd issue #32203](https://github.com/systemd/systemd/issues/32203).
-- Reports include local metadata. Review before sharing, especially if message text was enabled. See [SECURITY.md](SECURITY.md).
-- Exit codes: 0 report generated (findings may include errors); 2 invalid arguments; 3 collection/output failure. Partial target collection is reported in the output.
+Fourteen rules are implemented; TL008 and TL009 are deferred. Findings may coexist and do not establish that a timer caused a target failure.
 
 ## Validation
 
-Historical LAB-009 (v0.1.0-dev.5) on Arch Linux/systemd 262.2: 13/13 user-manager fixtures, 130/130 measured invocations conforming to expected codes. Median 30.449 ms with journals, 21.099 ms without journals. Maintainer-run, warm-cache, not a competitor benchmark or independent accuracy estimate. RSS measurements from that run are invalid. [Methodology and aggregate results](docs/benchmark.md).
+| Environment | Scope | Result |
+| --- | --- | --- |
+| Ubuntu 22.04 / 24.04 | User manager | 13/13 fixtures on each environment; repeated diagnostic checks passed |
+| Ubuntu 22.04 / 24.04 | System manager | Read-only smoke checks passed |
+| Arch Linux / systemd 262.2 | User manager | 13/13 fixtures, 130/130 measured invocations (earlier dev.5) |
+| Linux AMD64 / ARM64 | Packaging | Build and checksum checks passed; native execution checked on AMD64 only |
 
-Development preview v0.1.0-dev.7: [GitHub Actions run 49462372082](https://github.com/avernell/timerlens/actions/runs/49462372082), source commit `12506b9`. Both Ubuntu environments passed 13/13 user-manager fixture baselines, 52/52 repeated invocations each, and read-only system-manager smoke checks. No cleanup errors were reported. AMD64 and ARM64 candidate packages passed build and checksum verification.
+Candidate CI: [0.1.0, commit d96a217](https://github.com/avernell/timerlens/actions/runs/49463132231).
 
-| CI environment | Full median (ms) | No-journal median (ms) | Maximum full RSS (MiB) |
+### Performance
+
+Historical development-preview measurements (v0.1.0-dev.7, commit `12506b9`, [CI run](https://github.com/avernell/timerlens/actions/runs/49462372082)):
+
+| CI environment | Full median | No-journal median | Maximum full RSS |
 | --- | ---: | ---: | ---: |
-| Ubuntu 22.04 / systemd 249 | 31.893 | 15.798 | 7.25 |
-| Ubuntu 24.04 / systemd 255 | 16.497 | 15.567 | 9.33 |
+| Ubuntu 22.04 / systemd 249 | 31.893 ms | 15.798 ms | 7.25 MiB |
+| Ubuntu 24.04 / systemd 255 | 16.497 ms | 15.567 ms | 9.33 MiB |
 
-26 measured invocations per mode per environment. Warm-cache, alternating mode order, GNU time peak RSS (not simultaneous process-tree memory). These are maintainer-controlled CI measurements, not independent benchmarks or guaranteed performance. ARM64 is cross-compiled but not execution-tested. The current preview has not been revalidated on Arch Linux; TL014 and TL016 are covered by synthetic tests rather than live fixtures.
+26 warm-cache invocations per mode per environment, with alternating mode order. RSS is GNU time's reported maximum, not simultaneous process-tree memory. These are maintainer-controlled measurements, not independent benchmarks, competitor comparisons or guarantees for the current binary. The earlier Arch Linux run measured medians of 30.449 ms (full) and 21.099 ms (no journal); its RSS measurements are invalid. See [historical methodology and results](docs/benchmark.md).
+
+## Privacy and limits
+
+- No telemetry, network requests, daemon, automatic repairs or privilege escalation. No external Go module dependencies.
+- Optional journal samples are bounded and matched to unit and invocation metadata. Manager records provide context, not causal evidence. Message text is excluded unless `--journal-messages` is explicitly requested.
+- Observations are sequential, not atomic. Historical invocations may be unavailable. No findings or no visible journal entries does not prove successful execution.
+- TL013 requires an observed `Result=start-limit-hit`. Some systemd versions retain an earlier failure result after rate limiting; absence of TL013 does not exclude rate limiting. See [systemd issue #32203](https://github.com/systemd/systemd/issues/32203).
+- ARM64 is cross-compiled but not execution-tested; TL014 and TL016 have synthetic test coverage rather than live fixtures. The current candidate has not been retested on Arch Linux.
+- Reports contain local metadata. Review before sharing; see [SECURITY.md](SECURITY.md).
+
+Exit codes: `0` report generated (even if findings include errors); `2` invalid arguments; `3` collection/output failure. Partial target collection is reported in the output.
+
+## Development
 
 ```sh
 go test ./...
@@ -74,10 +117,19 @@ go vet ./...
 python3 -m unittest discover -s tests/integration -v
 ```
 
-See [development validation](docs/development-validation.md) for the live fixture procedure and its effects on the user manager. Local candidate archives: `bash scripts/package.sh` (Linux, Go, GNU tar/gzip/sha256sum). This does not publish anything.
+| Resource | Details |
+| --- | --- |
+| [Architecture](docs/architecture.md) | Collector, diagnosis and reporting design |
+| [Development validation](docs/development-validation.md) | Live fixtures and their effects on the user manager |
+| [Benchmarks](docs/benchmark.md) | Historical methodology and aggregate results |
+| [Changelog](CHANGELOG.md) | Version history |
+| [Contributing](CONTRIBUTING.md) | Bug reports and contributions |
+| [Security](SECURITY.md) | Responsible reporting and privacy |
 
-## Contributing
+Build candidate archives locally with `bash scripts/package.sh` (Linux, Go, GNU tar/gzip/sha256sum). This does not publish anything.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports with small redacted reproductions are particularly helpful.
+Small, redacted reproductions of real timer issues are especially welcome.
 
-License: Apache-2.0 (proposed for public release, included in this development snapshot).
+## License
+
+[Apache-2.0](LICENSE), proposed for the public release and included in this development snapshot.
