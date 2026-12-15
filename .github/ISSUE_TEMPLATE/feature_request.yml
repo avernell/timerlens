@@ -2,6 +2,9 @@ name: Feature request
 description: Describe a missing diagnostic or workflow
 title: '[Feature] '
 body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Please remove private identifiers and sensitive logs.
   - type: textarea
     id: problem
     attributes:
@@ -15,3 +18,13 @@ body:
       label: What should TimerLens do?
     validations:
       required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Example or supporting evidence (optional)
+      description: A synthetic timer/service example, relevant systemd properties, or documentation link.
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Current workaround (optional)
+      description: How do you investigate this today?

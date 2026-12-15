@@ -1,31 +1,57 @@
 name: Bug report
-description: Report an incorrect diagnosis or a collection failure
+description: Report an incorrect diagnosis, crash, or collection failure
 title: '[Bug] '
 body:
   - type: markdown
     attributes:
-      value: 'Do not paste raw journal messages or private identifiers. See SECURITY.md for vulnerabilities.'
+      value: |
+        Issues are public. Prefer a minimal synthetic reproduction.
+        Do not paste raw journal messages, credentials, private unit names,
+        hostnames, user names, paths, boot IDs, or invocation IDs.
+        For vulnerabilities, follow the [security policy](https://github.com/avernell/timerlens/blob/main/SECURITY.md).
   - type: input
     id: version
     attributes:
       label: TimerLens version
+      description: Output of timerlens --version
     validations:
       required: true
   - type: input
     id: system
     attributes:
-      label: Distribution and systemd version
+      label: Distribution, architecture, and systemd version
+      placeholder: Ubuntu 24.04, x86_64, systemd 255
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Manager scope
+      options:
+        - User manager
+        - System manager
+        - Both
+        - Not applicable or unknown
     validations:
       required: true
   - type: textarea
     id: reproduction
     attributes:
       label: Minimal reproduction (redacted)
+      description: Include the command, relevant unit configuration, and steps to reproduce when available.
     validations:
       required: true
   - type: textarea
     id: behavior
     attributes:
       label: Expected and actual behavior
+      description: Include diagnostic codes and relevant redacted properties, if available.
     validations:
       required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I have reviewed the information above for sensitive data.
+          required: true

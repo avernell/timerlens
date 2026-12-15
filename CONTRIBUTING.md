@@ -10,3 +10,9 @@ Bug reports and small, focused improvements are welcome.
 - Read the integration safety notes in `docs/development-validation.md` before running fixtures with `--apply`.
 
 Do not assume that a failed target was triggered by a timer, or that an empty journal means nothing happened. Avoid unsolicited mass changes. Contributions are under Apache-2.0.
+
+## Reporting an issue
+
+Use the [issue chooser](https://github.com/avernell/timerlens/issues/new/choose) for bugs or feature requests. Include the smallest reproducible example you can share. If a diagnostic seems wrong, include the relevant redacted observed properties and diagnostic codes rather than a full journal. Follow [SECURITY.md](SECURITY.md) for potential vulnerabilities.
+
+No account or telemetry is required to run TimerLens. Feedback is voluntary. Public issues are not a private support channel.
