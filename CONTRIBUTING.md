@@ -1,6 +1,6 @@
 # Contributing
 
-Bug reports and small, focused improvements are welcome once the repository is public.
+Bug reports and small, focused improvements are welcome.
 
 - Describe the actual problem and include the TimerLens and systemd versions.
 - Prefer synthetic units or minimal redacted reproductions over host-specific logs.

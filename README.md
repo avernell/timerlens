@@ -8,7 +8,7 @@ TimerLens is a local, read-only Linux CLI for investigating why a systemd timer 
 
 [Quick start](#quick-start) · [Diagnostic rules](#what-it-checks) · [Validation](#validation) · [Limitations](#privacy-and-limits)
 
-> **0.1.0 release candidate.** The candidate passed CI on Ubuntu 22.04 and 24.04. The repository is not yet publicly released.
+> **Version 0.1.0.** Early-stage software, validated in CI on Ubuntu 22.04 and 24.04. See the validation matrix and known limitations below.
 
 ## Example
 
@@ -85,7 +85,7 @@ Fourteen rules are implemented; TL008 and TL009 are deferred. Findings may coexi
 | Arch Linux / systemd 262.2 | User manager | 13/13 fixtures, 130/130 measured invocations (earlier dev.5) |
 | Linux AMD64 / ARM64 | Packaging | Build and checksum checks passed; native execution checked on AMD64 only |
 
-Candidate CI: [0.1.0, commit d96a217](https://github.com/avernell/timerlens/actions/runs/49463132231).
+Version 0.1.0 CI: [commit d96a217](https://github.com/avernell/timerlens/actions/runs/49463132231).
 
 ### Performance
 
@@ -104,7 +104,7 @@ Historical development-preview measurements (v0.1.0-dev.7, commit `12506b9`, [CI
 - Optional journal samples are bounded and matched to unit and invocation metadata. Manager records provide context, not causal evidence. Message text is excluded unless `--journal-messages` is explicitly requested.
 - Observations are sequential, not atomic. Historical invocations may be unavailable. No findings or no visible journal entries does not prove successful execution.
 - TL013 requires an observed `Result=start-limit-hit`. Some systemd versions retain an earlier failure result after rate limiting; absence of TL013 does not exclude rate limiting. See [systemd issue #32203](https://github.com/systemd/systemd/issues/32203).
-- ARM64 is cross-compiled but not execution-tested; TL014 and TL016 have synthetic test coverage rather than live fixtures. The current candidate has not been retested on Arch Linux.
+- ARM64 is cross-compiled but not execution-tested; TL014 and TL016 have synthetic test coverage rather than live fixtures. Version 0.1.0 has not been retested on Arch Linux.
 - Reports contain local metadata. Review before sharing; see [SECURITY.md](SECURITY.md).
 
 Exit codes: `0` report generated (even if findings include errors); `2` invalid arguments; `3` collection/output failure. Partial target collection is reported in the output.
@@ -132,4 +132,4 @@ Small, redacted reproductions of real timer issues are especially welcome.
 
 ## License
 
-[Apache-2.0](LICENSE), proposed for the public release and included in this development snapshot.
+License text: [Apache-2.0](LICENSE).
