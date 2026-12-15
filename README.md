@@ -8,7 +8,7 @@ TimerLens is a local, read-only Linux CLI for investigating why a systemd timer 
 
 [Quick start](#quick-start) · [Diagnostic rules](#what-it-checks) · [Validation](#validation) · [Limitations](#privacy-and-limits)
 
-> **Version 0.1.0.** Early-stage software, validated in CI on Ubuntu 22.04 and 24.04. See the validation matrix and known limitations below.
+> **Version 0.1.0.** Early-stage software, validated in CI on Ubuntu 22.04 and 24.04. See the validation matrix and known limitations below. [Releases](https://github.com/avernell/timerlens/releases).
 
 ## Example
 
@@ -35,6 +35,28 @@ The findings explain the observed configuration, not whether that configuration 
 ## Quick start
 
 Requires Linux with a working systemd manager and `systemctl`. Optional journal collection requires `journalctl`. Building from source requires Go 1.22 or later; use a maintained Go toolchain for distribution builds.
+
+### Download a release (no Go installation needed)
+
+[Download TimerLens v0.1.0](https://github.com/avernell/timerlens/releases/tag/v0.1.0).
+
+Choose the archive matching your Linux machine (`uname -m`):
+
+| Architecture | Archive |
+| --- | --- |
+| x86_64 | [Linux AMD64](https://github.com/avernell/timerlens/releases/download/v0.1.0/timerlens-v0.1.0-linux-amd64.tar.gz) |
+| aarch64 | [Linux ARM64](https://github.com/avernell/timerlens/releases/download/v0.1.0/timerlens-v0.1.0-linux-arm64.tar.gz) |
+
+Download [SHA256SUMS](https://github.com/avernell/timerlens/releases/download/v0.1.0/SHA256SUMS) to the same directory as your chosen archive. For example, from a directory containing the AMD64 archive and checksum file:
+
+```sh
+sha256sum --ignore-missing -c SHA256SUMS &&
+tar -xzf timerlens-v0.1.0-linux-amd64.tar.gz &&
+cd timerlens-v0.1.0-linux-amd64 &&
+./timerlens --version
+```
+
+For ARM64, replace `amd64` with `arm64` in the archive and directory names. Do not extract or run the binary if verification fails. Checksums verify integrity against the published checksum file; they are not a separate signature. ARM64 is cross-compiled and has not been execution-tested.
 
 ### Build from source
 
