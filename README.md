@@ -1,5 +1,8 @@
 # TimerLens
 
+[**Avernell Labs**](https://github.com/avernell) · LAB-001 · [Release v0.1.0](https://github.com/avernell/timerlens/releases/tag/v0.1.0)
+
+
 [![Validation](https://github.com/avernell/timerlens/actions/workflows/validation.yml/badge.svg?branch=main)](https://github.com/avernell/timerlens/actions/workflows/validation.yml)
 
 **Explain systemd timers with evidence, not guesses.**
