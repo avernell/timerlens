@@ -48,7 +48,7 @@ def fixtures(prefix, true, false, sleep):
       'missing-target': (timer('missing-target'), None),
       'disabled': (timer('disabled')+'[Install]\nWantedBy=timers.target\n', service(true)),
       'reload': (timer('reload'), service(true)),
-      'start-limit': (timer('start-limit'), service(false, 'Restart=on-failure\nRestartSec=200ms\n').replace('Type=oneshot', 'Type=exec').replace('[Service]', 'StartLimitIntervalSec=60s\nStartLimitBurst=1\n[Service]')),
+      'start-limit': (timer('start-limit'), service(true, 'Restart=always\nRestartSec=200ms\n').replace('Type=oneshot', 'Type=exec').replace('[Service]', 'StartLimitIntervalSec=60s\nStartLimitBurst=1\n[Service]')),
       'completed': (timer('completed','1s'), service(true)),
     }
 
@@ -156,7 +156,8 @@ def main():
                     row['service_start_rc']=p.returncode
                     if case in {'remain','condition'}: check(p)
                 if case=='start-limit':
-                    # Automatic restart exercises the rate-limit transition on older systemd releases.
+                    # A clean exit avoids retaining a previous exit-code result on older systemd.
+                    # Restart=always then exercises the actual rate-limit transition.
                     row['service_start_rc']=ctl('start','--',service).returncode
                     deadline=time.monotonic()+12
                     while time.monotonic()<deadline:
