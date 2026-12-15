@@ -4,7 +4,7 @@
 
 TimerLens is a local, read-only Linux CLI for investigating systemd timers and their target units. Instead of switching between several commands, inspect a single report with diagnostic codes, observations, evidence and suggested next checks.
 
-> Development preview (0.1.0-dev.7). Not yet a public release. Ubuntu 22.04 and 24.04 CI validation passed; Arch Linux user-manager testing passed for an earlier development version.
+> Version 0.1.0 release candidate. Not yet publicly released. The preceding development preview passed Ubuntu 22.04 and 24.04 CI; Arch Linux testing covers an earlier version. Final candidate CI is pending.
 
 ## Quick start
 

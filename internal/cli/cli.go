@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const Version = "0.1.0-dev.7"
+const Version = "0.1.0"
 const usage = "Usage: timerlens explain UNIT.timer [--user] [--json] [--no-journal | --journal-messages]\n       timerlens rules | --version | --help"
 
 func Run(args []string, out, errout io.Writer, runner collector.Runner) int {
