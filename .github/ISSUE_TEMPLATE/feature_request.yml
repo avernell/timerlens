@@ -1,0 +1,17 @@
+name: Feature request
+description: Describe a missing diagnostic or workflow
+title: '[Feature] '
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem do you encounter?
+      description: Describe the real workflow, without sensitive information.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should TimerLens do?
+    validations:
+      required: true

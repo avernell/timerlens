@@ -1,0 +1,31 @@
+name: Bug report
+description: Report an incorrect diagnosis or a collection failure
+title: '[Bug] '
+body:
+  - type: markdown
+    attributes:
+      value: 'Do not paste raw journal messages or private identifiers. See SECURITY.md for vulnerabilities.'
+  - type: input
+    id: version
+    attributes:
+      label: TimerLens version
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and systemd version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction (redacted)
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

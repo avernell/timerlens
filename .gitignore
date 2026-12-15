@@ -1,0 +1,8 @@
+/timerlens
+/dist/
+*-results.json
+__pycache__/
+*.pyc
+*.log
+*.zip
+*.tar.gz

@@ -1,0 +1,72 @@
+name: Validation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22.x'
+          cache: false
+      - name: Dependencies and build
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y time
+          go test ./...
+          go vet ./...
+          go build -trimpath -o timerlens ./cmd/timerlens
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/timerlens-arm64 ./cmd/timerlens
+          python3 -m unittest discover -s tests/integration -v
+      - name: User-manager integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(ps -p 1 -o comm=)" = systemd
+          sudo loginctl enable-linger "$USER"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          for i in {1..30}; do
+            if systemctl --user show --property=Version >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          systemctl --user show --property=Version
+          python3 tests/integration/live.py --apply --repeats 2 --out live-results.json
+      - name: System-manager read-only smoke test
+        run: python3 tests/integration/system_smoke.py --binary ./timerlens --out system-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-${{ matrix.os }}
+          path: '*-results.json'
+          if-no-files-found: warn
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Build and verify candidate packages
+        run: |
+          bash scripts/package.sh
+          (cd dist && sha256sum -c SHA256SUMS)
+          mkdir -p /tmp/timerlens-package
+          tar -xzf dist/*-linux-amd64.tar.gz -C /tmp/timerlens-package
+          /tmp/timerlens-package/*/timerlens --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-packages
+          path: dist/
